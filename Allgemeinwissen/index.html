@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Schwedenrätsel 7: Wissen aus allen Fächern</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #3730a3;
+      --accent-soft: #eef2ff;
+      --accent-border: #818cf8;
+      --active-cell: #c7d2fe;
+      --word-hl: #eef2ff;
+      --amber-bg: #fffbeb;
+      --amber-border: #d97706;
+      --amber-text: #92400e;
+      --ok-bg: #ecfdf5;
+      --ok-text: #065f46;
+      --err-bg: #fff1f2;
+      --err-text: #be123c;
+      --cell: 56px;
+      --clue-fs: 10px;
+      --letter-fs: 22px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
+    }
+    header.hero {
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(22px, 4vw, 30px);
+      letter-spacing: -0.02em;
+    }
+    .sub {
+      margin: 6px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .clue-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .clue-cat {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .clue-text {
+      margin: 4px 0 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #f1f5f9;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    button {
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button:hover { background: #e2e8f0; }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover { background: #312e81; }
+    button.active-zoom {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .progress-bar {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 8px 0 4px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+    .grid-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 4px 2px 10px;
+      text-align: center;
+    }
+    .grid {
+      display: inline-grid;
+      grid-template-columns: repeat(16, var(--cell));
+      grid-template-rows: repeat(21, var(--cell));
+      text-align: left;
+      margin: 0 auto;
+    }
+    .cell-empty {
+      background: transparent;
+    }
+    .cell-clue {
+      position: relative;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      display: flex;
+      align-items: center;
+      padding: 3px 5px;
+      cursor: pointer;
+      overflow: visible;
+      user-select: none;
+    }
+    .cell-clue.active {
+      background: #c7d2fe;
+    }
+    .cell-clue span {
+      display: block;
+      width: 100%;
+      font-size: var(--clue-fs);
+      line-height: 1.13;
+      font-weight: 600;
+      color: #1e1b4b;
+      hyphens: manual;
+      -webkit-hyphens: manual;
+      overflow: hidden;
+    }
+    .arrow-svg {
+      position: absolute;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .cell-letter {
+      position: relative;
+      border: 1px solid #94a3b8;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cell-letter.sol { background: #fffdf0; }
+    .cell-letter.word-hl { background: var(--word-hl); }
+    .cell-letter.focused {
+      background: var(--active-cell);
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+      z-index: 3;
+    }
+    .cell-letter.ok { background: var(--ok-bg); }
+    .cell-letter.err { background: var(--err-bg); }
+    .cell-letter input {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: transparent;
+      text-align: center;
+      font-size: var(--letter-fs);
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text);
+      padding: 0;
+      margin: 0;
+      border-radius: 0;
+      caret-color: transparent;
+    }
+    .cell-letter.ok input { color: var(--ok-text); }
+    .cell-letter.err input { color: var(--err-text); }
+    .cell-letter input:focus { outline: none; }
+    .sol-badge {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      min-width: 15px;
+      height: 15px;
+      padding: 0 2px;
+      border-radius: 99px;
+      border: 1px solid var(--amber-border);
+      background: #fef3c7;
+      color: var(--amber-text);
+      font-size: 9px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .sol-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .sol-box {
+      position: relative;
+      width: 34px;
+      height: 42px;
+      border: 1px solid var(--amber-border);
+      background: var(--amber-bg);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sol-box small {
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      font-size: 9px;
+      color: var(--amber-text);
+    }
+    .victory {
+      display: none;
+      background: #ecfdf5;
+      border: 1px solid #6ee7b7;
+      color: #064e3b;
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 7px 8px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+    th { background: #f8fafc; font-size: 12px; color: var(--muted); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; }
+    @media (max-width: 640px) {
+      :root { --cell: 46px; --clue-fs: 8.6px; --letter-fs: 19px; }
+      .wrap { padding: 12px 8px 36px; }
+    }
+    @media print {
+      body { background: #fff; }
+      .no-print { display: none !important; }
+      .panel { border: 0; padding: 0; }
+      :root { --cell: 10.6mm; --clue-fs: 6.8px; --letter-fs: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="meta">Allgemeinwissen · 50 Fragen · Lösungswort: 13 Buchstaben · Ä=AE, Ö=OE, Ü=UE</div>
+      <h1>Schwedenrätsel 7: Wissen aus allen Fächern</h1>
+      <p class="sub">Tippen Sie auf ein Kästchen und geben Sie den Buchstaben ein. Ihr Stand wird automatisch auf Ihrem Gerät gespeichert.</p>
+    </header>
+
+    <div id="victory" class="victory" role="status">
+      Stark gelöst! Alle 50 Fragen sind richtig. Lösungswort: <span class="mono">GEDANKENSPIEL</span>
+    </div>
+
+    <div class="panel no-print">
+      <div class="clue-head">
+        <div>
+          <div id="activeMeta" class="clue-cat"></div>
+          <div id="activeClue" class="clue-text"></div>
+        </div>
+        <div class="btn-group">
+          <button type="button" id="prevBtn">◀ Zurück</button>
+          <button type="button" id="nextBtn">Weiter ▶</button>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <div class="btn-group">
+          <button type="button" id="checkWordBtn">Wort prüfen</button>
+          <button type="button" id="revealBtn">Buchstabe</button>
+          <button type="button" id="checkAllBtn">Alles prüfen</button>
+          <button type="button" id="resetBtn">Leeren</button>
+        </div>
+        <div class="btn-group">
+          <span style="font-size:12px;color:#475569;">Größe:</span>
+          <button type="button" data-zoom="s">S</button>
+          <button type="button" data-zoom="m" class="active-zoom">M</button>
+          <button type="button" data-zoom="l">L</button>
+          <button type="button" onclick="window.print()">Drucken</button>
+        </div>
+      </div>
+
+      <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+      <div id="progressText" style="font-size:12px;color:#475569;"></div>
+    </div>
+
+    <div class="panel">
+      <div class="grid-scroll">
+        <div id="grid" class="grid" role="grid" aria-label="Schwedenrätsel 7: Wissen aus allen Fächern"></div>
+      </div>
+
+      <div style="margin-top:14px;border-top:1px solid #e2e8f0;padding-top:12px;">
+        <strong style="font-size:14px;">Lösungswort (Ziffern 1–13)</strong>
+        <div id="solBar" class="sol-bar"></div>
+      </div>
+    </div>
+
+    <div class="panel no-print">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <strong style="font-size:16px;">Lösungstabelle</strong>
+          <div style="font-size:12.5px;color:#475569;">Zum Kontrollieren erst bei Bedarf aufdecken.</div>
+        </div>
+        <button type="button" id="toggleSolBtn" class="primary">Lösungen aufdecken</button>
+      </div>
+      <div id="solTableWrap" style="margin-top:12px;overflow-x:auto;display:none;">
+        <table>
+          <thead><tr><th>Nr.</th><th>Fach</th><th>Richtung</th><th>Frage</th><th>Lösung</th></tr></thead>
+          <tbody id="solTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PUZZLE = {"id":"7","title":"Schwedenrätsel 7: Wissen aus allen Fächern","rows":21,"cols":16,"solutionWord":"GEDANKENSPIEL","words":[{"id":1,"answer":"AFFE","clue":"Kluges Säugetier mit Händen","category":"Biologie","dir":"V","arrow":"down","sr":1,"sc":3,"cr":0,"cc":3,"clueHtml":"Klu­ges Säu­ge­tier mit Hän­den"},{"id":2,"answer":"VIER","clue":"Anzahl der Seiten beim Quadrat","category":"Mathematik","dir":"V","arrow":"down","sr":1,"sc":12,"cr":0,"cc":12,"clueHtml":"An­zahl der Sei­ten beim Qua­drat"},{"id":3,"answer":"BAD","clue":"Raum mit Dusche oder Wanne","category":"Alltag","dir":"V","arrow":"down","sr":1,"sc":14,"cr":0,"cc":14,"clueHtml":"Raum mit Du­sche oder Wan­ne"},{"id":4,"answer":"POLO","clue":"Ballspiel auf Pferden","category":"Sport","dir":"V","arrow":"down","sr":2,"sc":1,"cr":1,"cc":1,"clueHtml":"Ball­spiel auf Pfer­den"},{"id":5,"answer":"SOLO","clue":"Stück für eine einzelne Person","category":"Musik","dir":"V","arrow":"down","sr":2,"sc":7,"cr":1,"cc":7,"clueHtml":"Stück für eine ein­zel­ne Per­son"},{"id":6,"answer":"BUND","clue":"Zusammenschluss von Staaten","category":"Politik","dir":"V","arrow":"down","sr":3,"sc":9,"cr":2,"cc":9,"clueHtml":"Zu­sam­men­schluss von Staa­ten"},{"id":7,"answer":"IRAK","clue":"Staat im Zweistromland","category":"Erdkunde","dir":"H","arrow":"right","sr":2,"sc":12,"cr":2,"cc":11,"clueHtml":"Staat im Zwei­strom­land"},{"id":8,"answer":"WURM","clue":"Langes wirbelloses Bodentier","category":"Biologie","dir":"V","arrow":"down","sr":4,"sc":4,"cr":3,"cc":4,"clueHtml":"Lan­ges wir­bel­lo­ses Bo­den­tier"},{"id":9,"answer":"KORB","clue":"Geflochtener Tragebehälter","category":"Alltag","dir":"H","arrow":"right","sr":3,"sc":6,"cr":3,"cc":5,"clueHtml":"Ge­floch­te­ner Tra­ge­be­häl­ter"},{"id":10,"answer":"LOEWE","clue":"Großkatze mit Mähne","category":"Biologie","dir":"H","arrow":"right","sr":4,"sc":1,"cr":4,"cc":0,"clueHtml":"Groß­kat­ze mit Mäh­ne"},{"id":11,"answer":"KALB","clue":"Jungtier einer Kuh","category":"Biologie","dir":"V","arrow":"down","sr":5,"sc":6,"cr":4,"cc":6,"clueHtml":"Jung­tier ei­ner Kuh"},{"id":12,"answer":"UFER","clue":"Rand eines Sees oder Flusses","category":"Erdkunde","dir":"H","arrow":"right","sr":4,"sc":9,"cr":4,"cc":8,"clueHtml":"Rand ei­nes Sees oder Flus­ses"},{"id":13,"answer":"LIGA","clue":"Spielklasse im Vereinssport","category":"Sport","dir":"V","arrow":"down","sr":5,"sc":13,"cr":4,"cc":13,"clueHtml":"Spiel­klas­se im Ver­eins­sport"},{"id":14,"answer":"ZOLL","clue":"Abgabe an einer Staatsgrenze","category":"Wirtschaft","dir":"V","arrow":"down","sr":6,"sc":2,"cr":5,"cc":2,"clueHtml":"Ab­ga­be an ei­ner Staats­gren­ze"},{"id":15,"answer":"KORN","clue":"Samen von Getreidepflanzen","category":"Biologie","dir":"H","arrow":"right","sr":5,"sc":6,"cr":5,"cc":5,"clueHtml":"Sa­men von Ge­trei­de­pflan­zen"},{"id":16,"answer":"KIEL","clue":"Hauptstadt von Schleswig-Holstein","category":"Erdkunde","dir":"V","arrow":"down","sr":6,"sc":15,"cr":5,"cc":15,"clueHtml":"Haupt­stadt von Schles­wig-Hol­stein"},{"id":17,"answer":"ZAR","clue":"Früherer Herrscher in Russland","category":"Geschichte","dir":"H","arrow":"right","sr":6,"sc":2,"cr":6,"cc":1,"clueHtml":"Frü­he­rer Herr­scher in Russ­land"},{"id":18,"answer":"GRAF","clue":"Hoher historischer Adelstitel","category":"Geschichte","dir":"V","arrow":"down","sr":7,"sc":8,"cr":6,"cc":8,"clueHtml":"Ho­her his­to­ri­scher Adels­ti­tel"},{"id":19,"answer":"LINK","clue":"Verknüpfung im Internet","category":"Informatik","dir":"H","arrow":"right","sr":6,"sc":12,"cr":6,"cc":11,"clueHtml":"Ver­knüp­fung im In­ter­net"},{"id":20,"answer":"RIND","clue":"Großes pflanzenfressendes Nutztier","category":"Biologie","dir":"V","arrow":"down","sr":8,"sc":12,"cr":7,"cc":12,"clueHtml":"Gro­ßes pflan­zen­fres­sen­des Nutz­tier"},{"id":21,"answer":"PLUTO","clue":"Bekannter Zwergplanet","category":"Astronomie","dir":"V","arrow":"down","sr":9,"sc":1,"cr":8,"cc":1,"clueHtml":"Be­kann­ter Zwerg­pla­net"},{"id":22,"answer":"NOVA","clue":"Plötzlich aufleuchtender Stern","category":"Astronomie","dir":"V","arrow":"down","sr":9,"sc":4,"cr":8,"cc":4,"clueHtml":"Plötz­lich auf­leuch­ten­der Stern"},{"id":23,"answer":"BERG","clue":"Hohe Erhebung im Gelände","category":"Erdkunde","dir":"H","arrow":"right","sr":8,"sc":6,"cr":8,"cc":5,"clueHtml":"Hohe Er­he­bung im Ge­län­de"},{"id":24,"answer":"RABE","clue":"Schwarzer kluger Vogel","category":"Biologie","dir":"H","arrow":"right","sr":8,"sc":12,"cr":8,"cc":11,"clueHtml":"Schwar­zer klu­ger Vo­gel"},{"id":25,"answer":"PLAN","clue":"Übersicht über ein Vorhaben","category":"Alltag","dir":"H","arrow":"right","sr":9,"sc":1,"cr":9,"cc":0,"clueHtml":"Über­sicht über ein Vor­ha­ben"},{"id":26,"answer":"HALL","clue":"Nachklang in großen Räumen","category":"Physik","dir":"V","arrow":"down","sr":10,"sc":6,"cr":9,"cc":6,"clueHtml":"Nach­klang in gro­ßen Räu­men"},{"id":27,"answer":"KAI","clue":"Anlegestelle im Hafen","category":"Erdkunde","dir":"H","arrow":"right","sr":9,"sc":10,"cr":9,"cc":9,"clueHtml":"An­le­ge­stel­le im Ha­fen"},{"id":28,"answer":"HOF","clue":"Offene Fläche vor Häusern","category":"Alltag","dir":"H","arrow":"right","sr":10,"sc":6,"cr":10,"cc":5,"clueHtml":"Of­fe­ne Flä­che vor Häu­sern"},{"id":29,"answer":"BAER","clue":"Großes braunes Raubtier","category":"Biologie","dir":"V","arrow":"down","sr":11,"sc":9,"cr":10,"cc":9,"clueHtml":"Gro­ßes brau­nes Raub­tier"},{"id":30,"answer":"LINUX","clue":"Freies Betriebssystem","category":"Informatik","dir":"V","arrow":"down","sr":11,"sc":11,"cr":10,"cc":11,"clueHtml":"Frei­es Be­triebs­sys­tem"},{"id":31,"answer":"ZEHE","clue":"Glied am vorderen Fuß","category":"Biologie","dir":"V","arrow":"down","sr":12,"sc":3,"cr":11,"cc":3,"clueHtml":"Glied am vor­de­ren Fuß"},{"id":32,"answer":"BILD","clue":"Gemaltes oder gedrucktes Werk","category":"Kunst","dir":"H","arrow":"right","sr":11,"sc":9,"cr":11,"cc":8,"clueHtml":"Ge­mal­tes oder ge­druck­tes Werk"},{"id":33,"answer":"ZAHL","clue":"Grundbegriff zum Rechnen","category":"Mathematik","dir":"H","arrow":"right","sr":12,"sc":3,"cr":12,"cc":2,"clueHtml":"Grund­be­griff zum Rech­nen"},{"id":34,"answer":"ULM","clue":"Donaustadt mit hohem Münster","category":"Erdkunde","dir":"V","arrow":"down","sr":13,"sc":7,"cr":12,"cc":7,"clueHtml":"Do­nau­stadt mit ho­hem Müns­ter"},{"id":35,"answer":"ODE","clue":"Feierliches Loblied","category":"Deutsch","dir":"H","arrow":"right","sr":13,"sc":1,"cr":13,"cc":0,"clueHtml":"Fei­er­li­ches Lob­lied"},{"id":36,"answer":"LUPE","clue":"Vergrößerungsglas für Kleines","category":"Alltag","dir":"H","arrow":"right","sr":13,"sc":6,"cr":13,"cc":5,"clueHtml":"Ver­grö­ße­rungs­glas für Klei­nes"},{"id":37,"answer":"TEIL","clue":"Stück eines Ganzen","category":"Mathematik","dir":"V","arrow":"down","sr":15,"sc":5,"cr":14,"cc":5,"clueHtml":"Stück ei­nes Gan­zen"},{"id":38,"answer":"RAUM","clue":"Dreidimensionaler Bereich","category":"Mathematik","dir":"H","arrow":"right","sr":14,"sc":9,"cr":14,"cc":8,"clueHtml":"Drei­di­men­sio­na­ler Be­reich"},{"id":39,"answer":"ZEIT","clue":"Ständiger Ablauf der Stunden","category":"Philosophie","dir":"H","arrow":"right","sr":15,"sc":2,"cr":15,"cc":1,"clueHtml":"Stän­di­ger Ab­lauf der Stun­den"},{"id":40,"answer":"GELD","clue":"Zahlungsmittel im Handel","category":"Wirtschaft","dir":"V","arrow":"down","sr":16,"sc":15,"cr":15,"cc":15,"clueHtml":"Zah­lungs­mit­tel im Han­del"},{"id":41,"answer":"SIEB","clue":"Gerät mit Löchern zum Trennen","category":"Alltag","dir":"V","arrow":"down","sr":17,"sc":3,"cr":16,"cc":3,"clueHtml":"Ge­rät mit Lö­chern zum Tren­nen"},{"id":42,"answer":"NASA","clue":"Raumfahrtbehörde der USA","category":"Astronomie","dir":"V","arrow":"down","sr":17,"sc":8,"cr":16,"cc":8,"clueHtml":"Raum­fahrt­be­hör­de der USA"},{"id":43,"answer":"FLUT","clue":"Steigendes Meerwasser bei Gezeiten","category":"Erdkunde","dir":"V","arrow":"down","sr":17,"sc":10,"cr":16,"cc":10,"clueHtml":"Stei­gen­des Meer­was­ser bei Ge­zei­ten"},{"id":44,"answer":"KLEE","clue":"Glücksbringer auf der Wiese","category":"Biologie","dir":"V","arrow":"down","sr":17,"sc":13,"cr":16,"cc":13,"clueHtml":"Glücks­brin­ger auf der Wie­se"},{"id":45,"answer":"IRAN","clue":"Staat im Nahen Osten","category":"Erdkunde","dir":"H","arrow":"right","sr":17,"sc":5,"cr":17,"cc":4,"clueHtml":"Staat im Na­hen Os­ten"},{"id":46,"answer":"FUNK","clue":"Drahtlose Übertragung","category":"Technik","dir":"H","arrow":"right","sr":17,"sc":10,"cr":17,"cc":9,"clueHtml":"Draht­lo­se Über­tra­gung"},{"id":47,"answer":"ZIEL","clue":"Endpunkt eines Wettlaufs","category":"Sport","dir":"H","arrow":"right","sr":18,"sc":2,"cr":18,"cc":1,"clueHtml":"End­punkt ei­nes Wett­laufs"},{"id":48,"answer":"FELD","clue":"Bereich in einer Tabelle","category":"Informatik","dir":"H","arrow":"right","sr":19,"sc":12,"cr":19,"cc":11,"clueHtml":"Be­reich in ei­ner Ta­bel­le"},{"id":49,"answer":"EBBE","clue":"Sinkendes Meerwasser bei Gezeiten","category":"Erdkunde","dir":"H","arrow":"right","sr":20,"sc":1,"cr":20,"cc":0,"clueHtml":"Sin­ken­des Meer­was­ser bei Ge­zei­ten"},{"id":50,"answer":"KALT","clue":"Mit niedriger Temperatur","category":"Physik","dir":"H","arrow":"right","sr":20,"sc":7,"cr":20,"cc":6,"clueHtml":"Mit nied­ri­ger Tem­pe­ra­tur"}],"solutionCells":[{"index":1,"letter":"G","r":7,"c":8},{"index":2,"letter":"E","r":20,"c":1},{"index":3,"letter":"D","r":19,"c":15},{"index":4,"letter":"A","r":2,"c":14},{"index":5,"letter":"N","r":13,"c":11},{"index":6,"letter":"K","r":3,"c":6},{"index":7,"letter":"E","r":13,"c":3},{"index":8,"letter":"N","r":17,"c":8},{"index":9,"letter":"S","r":17,"c":3},{"index":10,"letter":"P","r":9,"c":1},{"index":11,"letter":"I","r":7,"c":15},{"index":12,"letter":"E","r":4,"c":11},{"index":13,"letter":"L","r":4,"c":1}],"storageKey":"schwedenraetsel_7_allgemeinwissen_50_v1_standalone"};
+    const gridData = Array.from({ length: PUZZLE.rows }, (_, r) =>
+      Array.from({ length: PUZZLE.cols }, (_, c) => ({ kind: "empty", r, c }))
+    );
+    const solMap = new Map(PUZZLE.solutionCells.map(s => [s.r + "," + s.c, s.index]));
+
+    function getCells(w) {
+      const dr = w.dir === "V" ? 1 : 0, dc = w.dir === "H" ? 1 : 0;
+      return Array.from({ length: w.answer.length }, (_, i) => ({ r: w.sr + dr * i, c: w.sc + dc * i }));
+    }
+
+    for (const w of PUZZLE.words) {
+      getCells(w).forEach((p, i) => {
+        const cur = gridData[p.r][p.c];
+        if (cur.kind === "letter") {
+          if (w.dir === "H") cur.hId = w.id; else cur.vId = w.id;
+        } else {
+          gridData[p.r][p.c] = {
+            kind: "letter", r: p.r, c: p.c, expected: w.answer[i],
+            hId: w.dir === "H" ? w.id : null, vId: w.dir === "V" ? w.id : null,
+            solIdx: solMap.get(p.r + "," + p.c) || null
+          };
+        }
+      });
+    }
+    for (const w of PUZZLE.words) {
+      gridData[w.cr][w.cc] = { kind: "clue", r: w.cr, c: w.cc, word: w };
+    }
+
+    let entries = {};
+    try { entries = JSON.parse(localStorage.getItem(PUZZLE.storageKey) || "{}"); } catch {}
+    let checked = {};
+    let activeWordId = PUZZLE.words[0].id;
+    let focused = { r: PUZZLE.words[0].sr, c: PUZZLE.words[0].sc };
+    const inputEls = {};
+
+    function save() {
+      try { localStorage.setItem(PUZZLE.storageKey, JSON.stringify(entries)); } catch {}
+    }
+
+    function arrowSvg(type) {
+      const col = "#3730a3";
+      if (type === "right") return '<svg class="arrow-svg" style="right:-12px;top:50%;transform:translateY(-50%);width:14px;height:12px" viewBox="0 0 18 14"><path d="M1 7H14M10 3L15 7L10 11" stroke="'+col+'" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      if (type === "down") return '<svg class="arrow-svg" style="bottom:-12px;left:50%;transform:translateX(-50%);width:12px;height:14px" viewBox="0 0 14 18"><path d="M7 1V14M3 10L7 15L11 10" stroke="'+col+'" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      if (type === "right-down") return '<svg class="arrow-svg" style="right:-12px;top:24%;width:14px;height:18px" viewBox="0 0 18 22"><path d="M1 5H10V18M6 14L10 19L14 14" stroke="'+col+'" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      return '<svg class="arrow-svg" style="bottom:-12px;left:24%;width:18px;height:14px" viewBox="0 0 22 18"><path d="M5 1V10H18M14 6L19 10L14 14" stroke="'+col+'" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+
+    const gridEl = document.getElementById("grid");
+    const cellDivs = {};
+
+    for (let r = 0; r < PUZZLE.rows; r++) {
+      for (let c = 0; c < PUZZLE.cols; c++) {
+        const cell = gridData[r][c];
+        const key = r + "," + c;
+        if (cell.kind === "empty") {
+          const d = document.createElement("div");
+          d.className = "cell-empty";
+          gridEl.appendChild(d);
+        } else if (cell.kind === "clue") {
+          const d = document.createElement("div");
+          d.className = "cell-clue";
+          d.innerHTML = "<span>" + cell.word.clueHtml + "</span>" + arrowSvg(cell.word.arrow);
+          d.onclick = () => selectWord(cell.word.id, true);
+          gridEl.appendChild(d);
+          cellDivs[key] = d;
+        } else {
+          const d = document.createElement("div");
+          d.className = "cell-letter" + (cell.solIdx ? " sol" : "");
+          if (cell.solIdx) {
+            const b = document.createElement("span");
+            b.className = "sol-badge";
+            b.textContent = String(cell.solIdx);
+            d.appendChild(b);
+          }
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.maxLength = 2;
+          inp.setAttribute("inputmode", "text");
+          inp.setAttribute("autocapitalize", "characters");
+          inp.setAttribute("autocomplete", "off");
+          inp.setAttribute("autocorrect", "off");
+          inp.spellcheck = false;
+          inp.setAttribute("aria-label", "Zeile " + (r + 1) + " Spalte " + (c + 1));
+
+          inp.addEventListener("click", () => selectCell(r, c));
+          inp.addEventListener("keydown", (e) => {
+            if (e.key === "Backspace") { e.preventDefault(); handleBackspace(r, c); }
+            else if (e.key === "ArrowRight") { e.preventDefault(); moveArrow(r, c, 0, 1); }
+            else if (e.key === "ArrowLeft") { e.preventDefault(); moveArrow(r, c, 0, -1); }
+            else if (e.key === "ArrowDown") { e.preventDefault(); moveArrow(r, c, 1, 0); }
+            else if (e.key === "ArrowUp") { e.preventDefault(); moveArrow(r, c, -1, 0); }
+            else if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); stepWord(e.shiftKey ? -1 : 1); }
+            else if (e.key === " ") { e.preventDefault(); selectCell(r, c); }
+            else if (e.key && e.key.length === 1 && /^[a-zA-Z]$/.test(e.key)) {
+              e.preventDefault();
+              setLetter(r, c, e.key.toUpperCase());
+            }
+          });
+          inp.addEventListener("input", () => {
+            const raw = (inp.value || "").toUpperCase().replace(/[^A-Z]/g, "");
+            const curVal = entries[key] || "";
+            if (raw.length > 0) {
+              const ch = raw.length === 2 && curVal && raw[1] === curVal ? raw[0] : raw[raw.length - 1];
+              setLetter(r, c, ch);
+            } else if (curVal) {
+              handleBackspace(r, c);
+            } else {
+              inp.value = "";
+            }
+          });
+          d.appendChild(inp);
+          gridEl.appendChild(d);
+          cellDivs[key] = d;
+          inputEls[key] = inp;
+        }
+      }
+    }
+
+    function selectWord(id, focusEmpty) {
+      const w = PUZZLE.words.find(x => x.id === id);
+      if (!w) return;
+      activeWordId = id;
+      const cells = getCells(w);
+      const target = focusEmpty ? (cells.find(p => !entries[p.r + "," + p.c]) || cells[0]) : cells[0];
+      focused = target;
+      render();
+      inputEls[target.r + "," + target.c]?.focus({ preventScroll: true });
+    }
+
+    function selectCell(r, c) {
+      const cell = gridData[r][c];
+      if (cell.kind !== "letter") return;
+      const same = focused && focused.r === r && focused.c === c;
+      focused = { r, c };
+      if (cell.hId && cell.vId) {
+        if (same) activeWordId = activeWordId === cell.hId ? cell.vId : cell.hId;
+        else if (activeWordId !== cell.hId && activeWordId !== cell.vId) activeWordId = cell.hId;
+      } else if (cell.hId) activeWordId = cell.hId;
+      else if (cell.vId) activeWordId = cell.vId;
+      render();
+      inputEls[r + "," + c]?.focus({ preventScroll: true });
+    }
+
+    function setLetter(r, c, ch) {
+      const key = r + "," + c;
+      entries[key] = ch;
+      delete checked[key];
+      save();
+      const w = PUZZLE.words.find(x => x.id === activeWordId);
+      const cells = getCells(w);
+      const idx = cells.findIndex(p => p.r === r && p.c === c);
+      if (idx >= 0 && idx + 1 < cells.length) {
+        focused = cells[idx + 1];
+        render();
+        inputEls[focused.r + "," + focused.c]?.focus({ preventScroll: true });
+      } else {
+        render();
+      }
+    }
+
+    function handleBackspace(r, c) {
+      const key = r + "," + c;
+      const w = PUZZLE.words.find(x => x.id === activeWordId);
+      const cells = getCells(w);
+      const idx = cells.findIndex(p => p.r === r && p.c === c);
+      if (entries[key]) {
+        delete entries[key];
+        delete checked[key];
+      } else if (idx > 0) {
+        const prev = cells[idx - 1];
+        focused = prev;
+        delete entries[prev.r + "," + prev.c];
+        delete checked[prev.r + "," + prev.c];
+      }
+      save();
+      render();
+      inputEls[focused.r + "," + focused.c]?.focus({ preventScroll: true });
+    }
+
+    function moveArrow(r, c, dr, dc) {
+      let nr = r + dr, nc = c + dc;
+      while (nr >= 0 && nr < PUZZLE.rows && nc >= 0 && nc < PUZZLE.cols) {
+        const t = gridData[nr][nc];
+        if (t.kind === "letter") {
+          focused = { r: nr, c: nc };
+          if (dc !== 0 && t.hId) activeWordId = t.hId;
+          else if (dr !== 0 && t.vId) activeWordId = t.vId;
+          else activeWordId = t.hId || t.vId;
+          render();
+          inputEls[nr + "," + nc]?.focus({ preventScroll: true });
+          return;
+        }
+        nr += dr; nc += dc;
+      }
+    }
+
+    function stepWord(delta) {
+      const i = PUZZLE.words.findIndex(w => w.id === activeWordId);
+      const next = (i + delta + PUZZLE.words.length) % PUZZLE.words.length;
+      selectWord(PUZZLE.words[next].id, false);
+    }
+
+    function render() {
+      const activeW = PUZZLE.words.find(w => w.id === activeWordId) || PUZZLE.words[0];
+      const activeSet = new Set(getCells(activeW).map(p => p.r + "," + p.c));
+      document.getElementById("activeMeta").textContent =
+        activeW.category + " · " + (activeW.dir === "H" ? "Waagerecht" : "Senkrecht") + " · " + activeW.answer.length + " Buchstaben";
+      document.getElementById("activeClue").textContent = activeW.clue;
+
+      let totalL = 0, filledL = 0, solvedW = 0;
+      for (const w of PUZZLE.words) {
+        if (getCells(w).every((p, i) => entries[p.r + "," + p.c] === w.answer[i])) solvedW++;
+      }
+
+      for (let r = 0; r < PUZZLE.rows; r++) {
+        for (let c = 0; c < PUZZLE.cols; c++) {
+          const cell = gridData[r][c];
+          const key = r + "," + c;
+          if (cell.kind === "clue") {
+            cellDivs[key].classList.toggle("active", cell.word.id === activeWordId);
+          } else if (cell.kind === "letter") {
+            totalL++;
+            if (entries[key]) filledL++;
+            const d = cellDivs[key];
+            const inp = inputEls[key];
+            inp.value = entries[key] || "";
+            d.className = "cell-letter" + (cell.solIdx ? " sol" : "");
+            if (focused && focused.r === r && focused.c === c) d.classList.add("focused");
+            else if (checked[key] === "ok") d.classList.add("ok");
+            else if (checked[key] === "err") d.classList.add("err");
+            else if (activeSet.has(key)) d.classList.add("word-hl");
+          }
+        }
+      }
+
+      const pct = Math.round((filledL / Math.max(1, totalL)) * 100);
+      document.getElementById("progressFill").style.width = pct + "%";
+      document.getElementById("progressText").textContent =
+        solvedW + " / " + PUZZLE.words.length + " Wörter gelöst · " + filledL + " / " + totalL + " Buchstaben";
+      document.getElementById("victory").style.display = solvedW === PUZZLE.words.length ? "block" : "none";
+
+      const solBar = document.getElementById("solBar");
+      solBar.innerHTML = "";
+      PUZZLE.solutionCells.forEach(sc => {
+        const b = document.createElement("div");
+        b.className = "sol-box";
+        b.innerHTML = "<small>" + sc.index + "</small>" + (entries[sc.r + "," + sc.c] || "");
+        b.onclick = () => selectCell(sc.r, sc.c);
+        solBar.appendChild(b);
+      });
+    }
+
+    document.getElementById("prevBtn").onclick = () => stepWord(-1);
+    document.getElementById("nextBtn").onclick = () => stepWord(1);
+    document.getElementById("checkWordBtn").onclick = () => {
+      const w = PUZZLE.words.find(x => x.id === activeWordId);
+      getCells(w).forEach((p, i) => {
+        const k = p.r + "," + p.c;
+        if (entries[k]) checked[k] = entries[k] === w.answer[i] ? "ok" : "err";
+      });
+      render();
+    };
+    document.getElementById("checkAllBtn").onclick = () => {
+      for (let r = 0; r < PUZZLE.rows; r++) {
+        for (let c = 0; c < PUZZLE.cols; c++) {
+          const cell = gridData[r][c];
+          const k = r + "," + c;
+          if (cell.kind === "letter" && entries[k]) {
+            checked[k] = entries[k] === cell.expected ? "ok" : "err";
+          }
+        }
+      }
+      render();
+    };
+    document.getElementById("revealBtn").onclick = () => {
+      if (!focused) return;
+      const cell = gridData[focused.r][focused.c];
+      if (cell.kind !== "letter") return;
+      const k = focused.r + "," + focused.c;
+      entries[k] = cell.expected;
+      checked[k] = "ok";
+      save();
+      render();
+    };
+    document.getElementById("resetBtn").onclick = () => {
+      entries = {};
+      checked = {};
+      save();
+      selectWord(PUZZLE.words[0].id, false);
+    };
+
+    document.querySelectorAll("[data-zoom]").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("[data-zoom]").forEach(b => b.classList.remove("active-zoom"));
+        btn.classList.add("active-zoom");
+        const z = btn.getAttribute("data-zoom");
+        const root = document.documentElement.style;
+        if (z === "s") { root.setProperty("--cell", "42px"); root.setProperty("--clue-fs", "8px"); root.setProperty("--letter-fs", "17px"); }
+        else if (z === "m") { root.setProperty("--cell", "54px"); root.setProperty("--clue-fs", "9.8px"); root.setProperty("--letter-fs", "21px"); }
+        else { root.setProperty("--cell", "62px"); root.setProperty("--clue-fs", "11px"); root.setProperty("--letter-fs", "24px"); }
+      };
+    });
+
+    let showSol = false;
+    const solWrap = document.getElementById("solTableWrap");
+    const solBody = document.getElementById("solTableBody");
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+    PUZZLE.words.forEach(w => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = "<td class='mono'>" + w.id + "</td><td>" + esc(w.category) + "</td><td>" + (w.dir === "H" ? "Waagerecht" : "Senkrecht") + "</td><td>" + esc(w.clue) + "</td><td class='mono'>" + esc(w.answer) + "</td>";
+      solBody.appendChild(tr);
+    });
+    document.getElementById("toggleSolBtn").onclick = () => {
+      showSol = !showSol;
+      solWrap.style.display = showSol ? "block" : "none";
+      document.getElementById("toggleSolBtn").textContent = showSol ? "Lösungen verbergen" : "Lösungen aufdecken";
+    };
+
+    render();
+  </script>
+</body>
+</html>
